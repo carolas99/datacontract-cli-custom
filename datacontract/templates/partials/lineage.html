@@ -1,0 +1,80 @@
+<div class="italic">
+    <span>Lineage |</span>
+    <span class="italic text-gray-500">InputFields</span>
+  </div>
+
+<ul class="ml-1">
+  {% for input in lineage.inputFields %}
+  <li class="mb-3">
+    <div style="border-left: 2px solid #bbb; padding-left: 10px; margin-left: 2px; margin-bottom: 0;">
+      <div class="text-sm text-gray-700 w-full">
+        {% if input.namespace %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Source application:</span>
+          <span class="italic">{{ input.namespace }}</span>
+        </div>
+        {% endif %}
+        {% if input.xsourceType %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Source type:</span>
+          <span class="italic">{{ input.xsourceType }}</span>
+        </div>
+        {% endif %}
+        {% if input.xcatalog %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Catalog:</span>
+          <span class="italic">{{ input.xcatalog }}</span>
+        </div>
+        {% endif %}
+        {% if input.xschema %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Schema:</span>
+          <span class="italic">{{ input.xschema }}</span>
+        </div>
+        {% endif %}
+        {% if input.name %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Source object:</span>
+          <span class="italic">{{ input.name }}</span>
+        </div>
+        {% endif %}
+        {% if input.field %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Field:</span>
+          <span class="italic">{{ input.field }}</span>
+        </div>
+        {% endif %}
+        {% if input.xdataTypeField %}
+        <div class="mb-0.5">
+          <span class="font-semibold text-gray-600">Field type:</span>
+          <span class="italic">{{ input.xdataTypeField }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% if input.transformations %}
+    <div class="pl-4 mt-1">
+      <div class="mb-0.5">
+        <span class="font-semibold text-gray-600">Transformations:</span>
+      </div>
+      {% for t in input.transformations %}
+      <div class="bg-gray-100 rounded px-3 py-1.5 mb-1">
+        <div>
+          <span class="font-semibold text-gray-600">Type:</span>
+          <span class="italic">{{ t.type }}</span>
+        </div>
+        <div>
+          <span class="font-semibold text-gray-600">Subtype:</span>
+          <span class="italic">{{ t.subtype }}</span>
+        </div>
+        <div>
+          <span class="font-semibold text-gray-600">Description:</span>
+          <span class="italic">{{ t.description }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>

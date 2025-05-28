@@ -179,10 +179,36 @@
                           {% endif %}
                           <span class="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10">{{ model.type }}</span>
                           <div class="text-sm font-medium text-gray-500">{{ model.description }}</div>
+
+                          {% if model.model_extra.catalog %}
+                          <span
+                            class="inline-flex items-center rounded-md bg-blue-50 px-1 py-1 text-xs font-medium text-blue-600 ring-1 ring-inset ring-blue-500/10 mr-1 mt-1">catalog: {{ model.model_extra.catalog }}</span>
+                          {% endif %}
+
+                          {% if model.model_extra.schema_ %}
+                          <span
+                            class="inline-flex items-center rounded-md bg-blue-50 px-1 py-1 text-xs font-medium text-blue-600 ring-1 ring-inset ring-blue-500/10 mr-1 mt-1">schema: {{ model.model_extra.schema_ }}</span>
+                          {% endif %}
+
                           {% for key, value in model.model_extra.items() %}
+                          {% if key not in ["namingConventions", "universeLogic","schema_","catalog"] %}
                           <span
                             class="inline-flex items-center rounded-md bg-blue-50 px-1 py-1 text-xs font-medium text-blue-600 ring-1 ring-inset ring-blue-500/10 mr-1 mt-1">{{ key }}: {{ value }}</span>
+                          {% endif %}
                           {% endfor %}
+
+                          {% if model.model_extra.universeLogic %}
+                          <div class="mt-1">
+                            <span class="text-sm font-semibold leading-6 text-gray-900 mb-1">Universe logic:</span>
+                            <span class="italic text-sm text-gray-500 ml-3 font-normal">
+                              {{ model.model_extra.universeLogic }}
+                            </span>
+                          </div>
+                          {% endif %}
+
+                          {% if model.model_extra.namingConventions %}
+                          {{ render_partial('partials/namingconvention.html', namingConventions = model.model_extra.namingConventions) }}
+                          {% endif %}
                         </th>
 
                       </tr>
@@ -211,6 +237,14 @@
                             class="py-2 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">
                           <span>Primary Key: {{ model.primaryKey }}</span>
                         </th>
+                      </tr>
+                      {% endif %}
+
+                      {% if model.config %}
+                      <tr>
+                        <td colspan="4" class="pt-2 pb-1 px-4 bg-white">
+                          {{ render_partial('partials/config.html', config = model.config) }}
+                        </td>
                       </tr>
                       {% endif %}
 

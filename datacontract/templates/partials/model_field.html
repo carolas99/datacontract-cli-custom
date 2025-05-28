@@ -48,6 +48,13 @@
     </div>
     {% endif %}
 
+    {% if field.references %}
+    <div class="mt-1 italic">
+      References:
+      <span class="font-mono">{{ field.references }}</span>
+    </div>
+    {% endif %}
+
     {% if field.enum %}
     <div class="mt-1 italic">
       Enum:
@@ -58,7 +65,7 @@
     {% endif %}
     <div>
       {% if field.primaryKey or field.primary %}
-      <span class="inline-flex items-center rounded-md bg-gray-50 px-1 py-1 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10 mr-1 mt-1">primary</span>
+      <span class="inline-flex items-center rounded-md bg-blue-50 px-1 py-1 text-xs font-medium text-blue-600 ring-1 ring-inset ring-blue-500/10 mr-1 mt-1">primary</span>
       {% endif %}
       {% if field.required %}
       <span class="inline-flex items-center rounded-md bg-gray-50 px-1 py-1 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10 mr-1 mt-1">required</span>
@@ -102,19 +109,50 @@
       {% if field.pii %}
       <span class="inline-flex items-center rounded-md bg-yellow-50 px-1 py-1 text-xs font-medium text-yellow-600 ring-1 ring-inset ring-yellow-500/10 mr-1 mt-1">PII</span>
       {% endif %}
-      {% for key, value in field.model_extra.items()  %}
+
+      {% for key, value in field.model_extra.items() %}
+      {% if key not in ["lineage", "xqualityFieldValidations", "loadrule", "businessrule"] %}
       <span class="inline-flex items-center rounded-md bg-gray-50 px-1 py-1 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10 mr-1 mt-1">{{ key }}:{{ value }}</span>
+      {% endif %}
       {% endfor %}
+
       {% if field.links %}
       {% for name,href in field.links.items() %}
       <a href="{{ href }}" class="inline-flex items-center px-1 py-1 mr-1 mt-1 text-sky-500 hover:text-gray-700 text-xs font-semibold">{{ name }}</a>
       {% endfor %}
       {% endif %}
     </div>
+
+    {% if field.loadrule %}
+    <div class="mt-3 text-sm">
+      <span class="italic text-gray-600">Load rule:</span>
+      <span class="text-gray-500 ml-1">{{ field.loadrule }}</span>
+    </div>
+    {% endif %}
+
+    {% if field.businessrule %}
+    <div class="mt-3 text-sm">
+      <span class="italic text-gray-700">Business rule:</span>
+      <span class="text-gray-500 ml-1">{{ field.businessrule }}</span>
+    </div>
+    {% endif %}
+
+    {% if field.xqualityFieldValidations %}
+    <div class="mt-3">
+      {{ render_partial('partials/quality_custom.html', xqualityFieldValidations = field.xqualityFieldValidations) }}
+    </div>
+    {% endif %}
+    
     {% if field.quality %}
     {% for quality in field.quality %}
     {{ render_partial('partials/quality.html', quality = quality) }}
     {% endfor %}
+    {% endif %}
+
+    {% if field.lineage %}
+    <div class="mt-3">
+      {{ render_partial('partials/lineage.html', lineage = field.lineage) }}
+    </div>
     {% endif %}
   </td>
 </tr>

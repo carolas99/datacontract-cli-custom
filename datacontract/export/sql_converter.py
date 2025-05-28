@@ -98,6 +98,41 @@ def to_sql_ddl(
 
     return result.strip()
 
+def convert_type_with_nested_comments(field, indent=4):
+    space = " " * indent
+
+    def escape_comment(text):
+        return text.replace("\"", "\\\"")
+
+    def struct_type(f, inner_indent):
+        inner = []
+        for name, subfield in f.fields.items():
+            line = f"{name} {parse_type(subfield, inner_indent + 2)}"
+            if getattr(subfield, "description", None):
+                line += f' COMMENT "{escape_comment(subfield.description)}"'
+            inner.append(line)
+        return f"STRUCT<\n{space + (' ' * 2)}" + f",\n{space + (' ' * 2)}".join(inner) + f"\n{space}>"
+
+    def array_type(f, inner_indent):
+        if f.items and f.items.type == "struct":
+            return f"ARRAY<{struct_type(f.items, inner_indent + 2)}>"
+        elif f.items:
+            return f"ARRAY<{f.items.type.upper()}>"
+        else:
+            return f"ARRAY<{f.type.upper()}>"
+
+    def parse_type(f, inner_indent):
+        if f.type == "struct":
+            return struct_type(f, inner_indent)
+        elif f.type == "array":
+            return array_type(f, inner_indent)
+        else:
+            return f.type.upper()
+
+    sql_type = parse_type(field, indent)
+    if getattr(field, "description", None):
+        sql_type += f' COMMENT "{escape_comment(field.description)}"'
+    return sql_type
 
 def _to_sql_table(model_name, model, server_type="snowflake"):
     if server_type == "databricks":
@@ -109,13 +144,18 @@ def _to_sql_table(model_name, model, server_type="snowflake"):
     fields = len(model.fields)
     current_field_index = 1
     for field_name, field in iter(model.fields.items()):
-        type = convert_to_sql_type(field, server_type)
+        #type = convert_to_sql_type(field, server_type)
+        if server_type == "databricks":
+            type = convert_type_with_nested_comments(field)
+        else:
+            type = convert_to_sql_type(field, server_type)
         result += f"  {field_name} {type}"
         if field.required:
             result += " not null"
-        if field.primaryKey or field.primary:
+        #if field.primaryKey or field.primary:
+        if server_type != "databricks" and (field.primaryKey or field.primary):
             result += " primary key"
-        if server_type == "databricks" and field.description is not None:
+        if server_type != "databricks" and field.description is not None:
             result += f' COMMENT "{_escape(field.description)}"'
         if server_type == "snowflake" and field.description is not None:
             result += f" COMMENT '{_escape(field.description)}'"
@@ -123,12 +163,73 @@ def _to_sql_table(model_name, model, server_type="snowflake"):
             result += ","
         result += "\n"
         current_field_index += 1
+    
+    # Agregar PRIMARY KEY como constraint solo en Databricks
+    if server_type == "databricks":
+        primary_keys = [name for name, field in model.fields.items() if getattr(field, "primaryKey", False) or getattr(field, "primary", False)]
+        if primary_keys:
+            constraint_name = f"{model_name.split('.')[-1]}_pk"
+            result += f"  ,CONSTRAINT {constraint_name} PRIMARY KEY({', '.join(primary_keys)})\n"
+    
+    # FOREIGN KEYS como constraints solo en Databricks
+    if server_type == "databricks":
+        for field_name, field in model.fields.items():
+            ref = getattr(field, "references", None)
+            if ref:
+                # Extraer tabla de destino sin los paréntesis
+                ref_table = ref.split("(")[0].strip()
+                constraint_name = f"{model_name.split('.')[-1]}_{field_name}_fk"
+                result += f"  ,CONSTRAINT {constraint_name} FOREIGN KEY ({field_name}) REFERENCES {ref_table}\n"
+
     result += ")"
+
+    # Agrega CLUSTER BY (...) o CLUSTER BY AUTO
+    clustering_fields = []
+    if hasattr(model, "config") and model.config:
+        clustering = model.config.get("clustering")
+        if isinstance(clustering, dict):
+            clustering_fields = clustering.get("fields", [])
+
+    if server_type == "databricks":
+        if clustering_fields:
+            result += f"\nCLUSTER BY ({', '.join(clustering_fields)})"
+        else:
+            result += "\nCLUSTER BY AUTO"
+
     if server_type == "databricks" and model.description is not None:
-        result += f' COMMENT "{_escape(model.description)}"'
+        result += f'\nCOMMENT "{_escape(model.description)}"\n'
     if server_type == "snowflake" and model.description is not None:
         result += f" COMMENT='{_escape(model.description)}'"
-    result += ";\n"
+
+    # Agrega TBLPROPERTIES si el modelo tiene config.tableProperties
+    table_props = model.config.get("tableProperties") if hasattr(model, "config") and model.config else None
+    if server_type == "databricks" and table_props:
+        result += " TBLPROPERTIES (\n"
+        prop_items = [f"  '{k}' = '{v}'" for k, v in table_props.items()]
+        result += ",\n".join(prop_items)
+        result += "\n);"
+    else:
+        result += ";"
+    
+    # Generar bloque ALTER TABLE ... SET TAGS si existe catalog, schema y tableType
+    if server_type == "databricks":
+        tags = []
+        if hasattr(model, "catalog") and model.catalog:
+            tags.append(f"'Domain'='{model.catalog}'")
+        if hasattr(model, "schema_") and model.schema_:
+            tags.append(f"'Schema'='{model.schema_}'")
+        if hasattr(model, "tableType") and model.tableType:
+            tags.append(f"'TypeTable'='{model.tableType}'")
+
+        if tags:
+            result += f"\nALTER TABLE {model_name} SET TAGS ({', '.join(tags)});\n"
+    
+    # Agregar ALTER COLUMN ... SET TAGS ('dac') si field.pii = true
+    if server_type == "databricks":
+        for field_name, field in model.fields.items():
+            if getattr(field, "pii", False):
+                result += f"ALTER TABLE {model_name} ALTER COLUMN {field_name} SET TAGS ('dac');\n"
+
     return result
 
 

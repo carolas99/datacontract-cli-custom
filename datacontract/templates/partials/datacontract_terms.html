@@ -39,11 +39,38 @@
         </div>
       {% endif %}
 
+      {% if datacontract.terms.policies %}
+      <div class="sm:col-span-2">
+        <dt class="text-sm font-medium text-gray-500">Policies</dt>
+        <dd class="mt-1 text-sm text-gray-900">
+          <ul>
+            {% for policy in datacontract.terms.policies %}
+            <li class="mb-3">
+              <div>
+                <span class="font-semibold text-gray-900">{{ policy.name }}</span>
+                {% if policy.url %}
+                <a href="{{ policy.url }}" class="text-sky-600 hover:underline ml-1" target="_blank">[link]</a>
+                {% endif %}
+              </div>
+              {% if policy.description %}
+              <div class="text-gray-600 italic mt-1">
+                {{ policy.description }}
+              </div>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </dd>
+      </div>
+      {% endif %}
+
       {% for key, value in datacontract.terms.model_extra.items()  %}
+      {% if key != "policies" %}
       <div class="sm:col-span-1">
         <dt class="text-sm font-medium text-gray-500">{{ key }}</dt>
         <dd class="mt-1 text-sm text-gray-900">{{ value }}</dd>
       </div>
+      {% endif %}
       {% endfor %}
 
     </dl>

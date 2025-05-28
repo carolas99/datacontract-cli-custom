@@ -1,0 +1,40 @@
+<div class="mt-2">
+    <span class="italic">Quality rules</span>
+    <div class="pl-4">
+      {% if xqualityFieldValidations.xdomainValidation %}
+      <div>
+        Domain validation: <span class="font-mono font-bold"> {{xqualityFieldValidations.xdomainValidation}}</span>
+      </div>
+      {% endif %}
+      {% if xqualityFieldValidations.xreferentialIntegrity %}
+      <div>
+        Referential integrity: <span class="font-mono font-bold"> {{xqualityFieldValidations.xreferentialIntegrity}}</span>
+      </div>
+      {% endif %}
+      {% if xqualityFieldValidations.unique %}
+      <div>
+        Unique: <span class="font-mono font-bold"> {{xqualityFieldValidations.unique}}</span>
+      </div>
+      {% endif %}
+      {% if xqualityFieldValidations.xnullity %}
+      <div>
+        Nullity: <span class="font-mono font-bold"> {{xqualityFieldValidations.xnullity}}</span>
+      </div>
+      {% endif %}
+      {% if xqualityFieldValidations.xencrypted %}
+      <div>
+        Encrypted: <span class="font-mono font-bold"> {{xqualityFieldValidations.xencrypted}}</span>
+      </div>
+      {% endif %}
+      {% if xqualityFieldValidations.xregex %}
+      <div>
+        Regular expression: <span class="font-mono font-bold"> {{xqualityFieldValidations.xregex}}</span>
+      </div>
+      {% endif %}
+      {% if xqualityFieldValidations.businessrule %}
+      <div>
+        Business rule: <span class="font-mono font-bold"> {{xqualityFieldValidations.businessrule}}</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>

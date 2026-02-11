@@ -16,11 +16,12 @@
         Unique: <span class="font-mono font-bold"> {{xqualityFieldValidations.unique}}</span>
       </div>
       {% endif %}
-      {% if xqualityFieldValidations.xnullity %}
       <div>
-        Nullity: <span class="font-mono font-bold"> {{xqualityFieldValidations.xnullity}}</span>
+        Nullity: <span class="font-mono font-bold">
+          {{ xqualityFieldValidations.xnullity if xqualityFieldValidations.xnullity else 'False' }}
+        </span>
       </div>
-      {% endif %}
+
       {% if xqualityFieldValidations.xencrypted %}
       <div>
         Encrypted: <span class="font-mono font-bold"> {{xqualityFieldValidations.xencrypted}}</span>

@@ -126,10 +126,54 @@ def check_field_is_present(model_name, field_name, quote_field_name: bool) -> Ch
         implementation=yaml.dump(sodacl_check_dict),
     )
 
+# se agrego
+def normalize_struct_type(type_str: str) -> str:
+    """
+    Normaliza tipos STRUCT para coincidir con el formato real de Spark/Databricks:
+    - Añade ':' entre campo y tipo si falta
+    - Elimina espacios innecesarios
+    - Convierte todo a minúsculas
+    - Solo aplica a STRUCT<...>
+    """
+    import re
+
+    if not type_str:
+        return type_str
+
+    type_str = type_str.strip()
+
+    # Aplica solo si es STRUCT<...>
+    if type_str.upper().startswith("STRUCT<"):
+        match = re.search(r'STRUCT<(.*)>', type_str, re.IGNORECASE)
+        if match:
+            fields = match.group(1)
+
+            # Paso 1: Agregar ':' entre campo y tipo (si no está)
+            normalized_fields = re.sub(r'(\w+)\s+(\w+)', r'\1:\2', fields)
+
+            # Paso 2: Eliminar todos los espacios y convertir a minúsculas
+            normalized_fields = normalized_fields.replace(" ", "").lower()
+
+            # Paso 3: Retornar el tipo normalizado como lo espera Spark/Soda
+            return f"struct<{normalized_fields}>"
+
+    # Caso: ARRAY<STRUCT<...>> (como tipo raíz)
+    array_struct_match = re.match(r'ARRAY<STRUCT<(.*)>>', type_str, re.IGNORECASE)
+    if array_struct_match:
+        fields = array_struct_match.group(1)
+        normalized_fields = re.sub(r'(\w+)\s+(\w+)', r'\1:\2', fields)
+        normalized_fields = normalized_fields.replace(" ", "").lower()
+        return f"array<struct<{normalized_fields}>>"
+
+    # Para tipos simples (como STRING, INT, etc), no tocar nada
+    return type_str
 
 def check_field_type(model_name: str, field_name: str, expected_type: str, quote_field_name: bool = False):
     check_type = "field_type"
     check_key = f"{model_name}__{field_name}__{check_type}"
+    #se agrego
+    expected_type = normalize_struct_type(expected_type)
+    # fin 
     sodacl_check_dict = {
         checks_for(model_name, quote_field_name): [
             {

@@ -178,8 +178,13 @@ def convert_to_databricks(field: Field) -> None | str:
     if type.lower() in ["time"]:
         return "STRING"
     if type.lower() in ["number", "decimal", "numeric"]:
-        # precision and scale not supported by data contract
-        return "DECIMAL"
+        precision = getattr(field, "precision", None)
+        scale = getattr(field, "scale", None)
+        if precision is not None and scale is not None:
+            return f"DECIMAL({precision},{scale})"    
+        elif precision is not None:
+            return f"DECIMAL({precision})"
+
     if type.lower() in ["float"]:
         return "FLOAT"
     if type.lower() in ["double"]:

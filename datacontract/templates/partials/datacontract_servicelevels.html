@@ -168,6 +168,28 @@
           </dd>
         </div>
         {% endif %}
+        {% if datacontract.servicelevels.frequency.dataentrylandingpath %}
+        <div class="sm:col-span-1">
+          <dt class="text-sm font-medium text-gray-500">Data Entry Landing Path</dt>
+          <dd class="mt-1 text-sm text-gray-900">
+            <span class="whitespace-pre-wrap">{{ datacontract.servicelevels.frequency.dataentrylandingpath }}</span>
+          </dd>
+        </div>
+        {% endif %}
+        {% if datacontract.servicelevels.frequency.dataentrystartdatetime %}
+        <div class="sm:col-span-2">
+          <dt class="text-sm font-medium text-gray-500">Data Entry Start Datetime</dt>
+          <dd class="mt-1 text-sm text-gray-900">
+            <ul>
+              {% for entry in datacontract.servicelevels.frequency.dataentrystartdatetime %}
+                <li>
+                  <span class="whitespace-pre-wrap">Fecha: {{ entry.date }}, Hora: {{ entry.time }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </dd>
+        </div>
+        {% endif %}
       </div>
       {% endif %}
       {% if datacontract.servicelevels.support %}

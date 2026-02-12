@@ -7,12 +7,28 @@
       <span>{{ dataentry.dataentrylandingpath }}</span>
     </div>
   {% endif %}
+  {% if dataentry.dataentrydelimiter %}
+    <div class="mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Delimiter:</dt>
+      <span>{{ dataentry.dataentrydelimiter }}</span>
+    </div>
+  {% endif %}
   {% if dataentry.dataentrystartdatetime %}
     <div class="mb-2">
       <dt class="w-auto font-semibold text-gray-700">Start Datetime:</dt>
       <ul class="list-disc ml-6">
         {% for entry in dataentry.dataentrystartdatetime %}
           <li>Fecha: {{ entry.date }}, Hora: {{ entry.time }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if dataentry.dataentrysubmitter %}
+    <div class="mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Submitter(s):</dt>
+      <ul class="list-disc ml-6">
+        {% for submitter in dataentry.dataentrysubmitter %}
+          <li> {{ submitter }}</li>
         {% endfor %}
       </ul>
     </div>

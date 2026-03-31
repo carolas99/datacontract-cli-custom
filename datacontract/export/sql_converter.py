@@ -186,7 +186,7 @@ def _to_masking_function(fn_name: str, fn_def: dict) -> str:
 
     # genera condicion OR para cada rol
     roles_condition = " OR ".join([
-        f"is_member('{role}')" for role in roles
+        f"is_account_group_member('{role}')" for role in roles
     ])
 
     return (

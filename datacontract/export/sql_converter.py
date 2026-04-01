@@ -92,7 +92,7 @@ def to_sql_ddl(
     result += f"-- SQL Dialect: {server_type}\n"
 
     # ← NUEVO: genera DDL de db_objects si existe
-    db_objects = data_contract_spec.model_extra.get("db_objects") if data_contract_spec.model_extra else None
+    db_objects = data_contract_spec.db_objects if hasattr(data_contract_spec, "db_objects") else None
     if db_objects:
         result += _to_sql_db_objects(db_objects, table_prefix, server_type)
 

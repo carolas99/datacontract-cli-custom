@@ -180,22 +180,19 @@ def _to_masking_function(fn_name: str, fn_def: dict) -> str:
     Genera DDL para masking function
     """
     input_type = fn_def.get("input_type", "STRING")
-    roles = fn_def.get("roles", [])
     masked_value = fn_def.get("masked_value", "'***'")
     description = fn_def.get("description", "")
 
     # genera condicion OR para cada rol
-    roles_condition = " OR ".join([
-        f"is_account_group_member('{role}')" for role in roles
-    ])
 
     return (
         f"-- {description}\n"
-        f"CREATE OR REPLACE FUNCTION {fn_name}(val {input_type})\n"
-        f"RETURN CASE\n"
-        f"  WHEN {roles_condition} THEN val\n"
-        f"  ELSE {masked_value}\n"
-        f"END;\n"
+        f"CREATE OR REPLACE FUNCTION {fn_name}(val {input_type} , rol STRING)\n"
+        f"RETURN IF(\n"
+        f"  is_account_group_member(rol),\n"
+        f"  val,\n"
+        f"  {masked_value}\n"
+        f");\n"
     )
 
 

@@ -277,7 +277,7 @@
           {% endif %}
 
           {# ← NUEVO: sección db_objects #}
-          {% if datacontract.model_extra and datacontract.model_extra.db_objects %}
+          {% if datacontract.db_objects %}
           <section id="db_objects">
             <div class="px-4 sm:px-0">
               <h1 class="text-base font-semibold leading-6 text-gray-900">
@@ -286,7 +286,7 @@
               <p class="text-sm text-gray-500">Functions and procedures defined in this contract</p>
             </div>
 
-            {% for obj_name, obj_def in datacontract.model_extra.db_objects.items() %}
+            {% for obj_name, obj_def in datacontract.db_objects.items() %}
             <div class="mt-3">
               {{ render_partial('partials/db_object.html', obj_name=obj_name, obj_def=obj_def) }}
             </div>

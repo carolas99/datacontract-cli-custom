@@ -1,3 +1,4 @@
+from datacontract_specification.model import *
 from datacontract_specification.model import DataContractSpecification as _DataContractSpecification
 import pydantic as pyd
 from typing import  Dict, Any

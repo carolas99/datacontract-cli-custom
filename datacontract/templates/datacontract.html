@@ -103,6 +103,7 @@
           </section>
           {% endif %}
 
+          {% if datacontract.models %}
           <section id="diagram" class="mt-6">
             <div class="px-4 sm:px-0">
               <h1 class="text-base font-semibold leading-6 text-gray-900">Entity Relationship
@@ -149,6 +150,7 @@
               });
             </script>
           </section>
+          {% endif %}
 
           {% if datacontract.models %}
           <section id="models">
@@ -320,7 +322,7 @@
           </section>
           {% endif %}
 
-          {% if datacontract.servicelevels %}
+          {% if datacontract.servicelevels and not datacontract.db_objects %}
           <section id="servicelevels">
             {{ render_partial('partials/datacontract_servicelevels.html', datacontract = datacontract ) }}
           </section>

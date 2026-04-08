@@ -176,21 +176,29 @@ def _to_sql_function(fn_name: str, fn_def: dict, table_prefix: str) -> str:
 
 
 def _to_masking_function(fn_name: str, fn_def: dict) -> str:
-    """
-    Genera DDL para masking function
-    """
-    input_type = fn_def.get("input_type", "STRING")
     masked_value = fn_def.get("masked_value", "'***'")
     description = fn_def.get("description", "")
+    parameters = fn_def.get("parameters", [])
 
-    # genera condicion OR para cada rol
+    if len(parameters) < 2:
+        raise ValueError(f"La función masking '{fn_name}' debe tener al menos 2 parámetros: val y rol")
+
+    # genera lista de parametros
+    params_str = ", ".join([
+        f"{p['name']} {p['type'].upper()}" for p in parameters
+    ])
+
+    # val y rol siempre son los dos primeros por convención
+    val_name = parameters[0]["name"]   # 👈 dinámico
+    rol_name = parameters[1]["name"]   # 👈 dinámico
 
     return (
         f"-- {description}\n"
-        f"CREATE OR REPLACE FUNCTION {fn_name}(val {input_type} , rol STRING)\n"
+        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
         f"RETURN IF(\n"
-        f"  is_account_group_member(rol),\n"
-        f"  val,\n"
+        f"  is_account_group_member({rol_name}),\n"
+        f"  {val_name},\n"
         f"  {masked_value}\n"
         f");\n"
     )
@@ -213,6 +221,7 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
         f"RETURNS {returns}\n"
         f"RETURN {body};\n"
     )
@@ -234,6 +243,7 @@ def _to_table_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
         f"RETURNS TABLE\n"
         f"RETURN {body};\n"
     )
@@ -256,6 +266,7 @@ def _to_sql_procedure(proc_name: str, proc_def: dict, table_prefix: str) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE PROCEDURE {full_proc_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
         f"BEGIN\n"
         f"  {body}\n"
         f"END;\n"

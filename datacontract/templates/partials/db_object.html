@@ -17,17 +17,25 @@
     </div>
     {% endif %}
 
-    <div class="mb-2">
-      <dt class="w-auto font-semibold text-gray-700">Input Type:</dt>
-      <dd class="italic text-gray-600">{{ obj_def.input_type }}</dd>
-    </div>
+    {% if obj_def.parameters %}
+<div class="mb-2">
+  <dt class="w-auto font-semibold text-gray-700">Parameters:</dt>
+  <dd class="mt-1 flex flex-col gap-1">
+    {% for param in obj_def.parameters %}
+    <span class="italic text-gray-600">
+      {{ param.name }}: {{ param.type }}
+    </span>
+    {% endfor %}
+  </dd>
+</div>
+{% endif %}
 
-    {% if obj_def.masked_value %}
-    <div class="mb-2">
-      <dt class="w-auto font-semibold text-gray-700">Masked Value:</dt>
-      <dd class="font-mono text-sm text-gray-600">{{ obj_def.masked_value }}</dd>
-    </div>
-    {% endif %}
+{% if obj_def.masked_value %}
+<div class="mb-2">
+  <dt class="w-auto font-semibold text-gray-700">Masked Value:</dt>
+  <dd class="font-mono text-sm text-gray-600">{{ obj_def.masked_value }}</dd>
+</div>
+  {% endif %}
 
 
     {# ─── SCALAR FUNCTION ─── #}

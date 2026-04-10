@@ -402,10 +402,20 @@ def _to_sql_table(model_name, model, server_type="snowflake", server=None):
                 getattr(field, "masking", None)
             ):
                 mask_fn = field.masking
+                masking_rol = getattr(field, "masking_rol", None)
+                masking_using_columns = getattr(field, "masking_using_columns", []) or []
+
+                # construir USING COLUMNS
+                using_columns = []
+                if masking_rol:
+                    using_columns.append(f"'{masking_rol}'")
+                using_columns.extend(masking_using_columns)
+                using_str = f" USING COLUMNS ({', '.join(using_columns)})" if using_columns else ""
+
                 result += (
                     f"ALTER TABLE {model_name} "
                     f"ALTER COLUMN {field_name} "
-                    f"SET MASK {mask_fn};\n"
+                    f"SET MASK {mask_fn}{using_str};\n"
                 )
     # Agregar ALTER COLUMN ... SET TAGS ('dac') si field.pii = true
         for field_name, field in model.fields.items():

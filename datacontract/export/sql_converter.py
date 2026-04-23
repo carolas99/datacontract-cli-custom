@@ -412,6 +412,7 @@ def _to_sql_table(model_name, model, server_type="snowflake", server=None):
                 using_columns.extend(masking_using_columns)
                 using_str = f" USING COLUMNS ({', '.join(using_columns)})" if using_columns else ""
 
+
                 result += (
                     f"ALTER TABLE {model_name} "
                     f"ALTER COLUMN {field_name} "

@@ -18,7 +18,7 @@
       <dt class="w-auto font-semibold text-gray-700">Start Datetime:</dt>
       <ul class="list-disc ml-6">
         {% for entry in dataentry.dataentrystartdatetime %}
-          <li>Fecha: {{ entry.date }}, Hora: {{ entry.time }}</li>
+          <li>{{ entry }}</li>
         {% endfor %}
       </ul>
     </div>

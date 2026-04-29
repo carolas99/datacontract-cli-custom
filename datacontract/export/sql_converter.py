@@ -172,8 +172,6 @@ def _to_sql_table(model_name, model, server_type="snowflake", server=None):
             result = f"CREATE OR REPLACE TABLE {model_name} (\n"
         else:
             result = f"CREATE TABLE {model_name} (\n"
-        fields = len(model.fields)
-        current_field_index = 1
 
         field_lines = []
 

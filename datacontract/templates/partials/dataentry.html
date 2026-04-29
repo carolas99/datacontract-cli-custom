@@ -1,0 +1,36 @@
+<div class="mt-4 p-4 bg-blue-50 border-l-4 border-blue-400">
+    <h2 class="text-base font-bold text-gray-900 mb-2 tracking-wide uppercase">Data Entry</h2>
+
+  {% if dataentry.dataentrylandingpath %}
+    <div class="mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Landing Path:</dt>
+      <span>{{ dataentry.dataentrylandingpath }}</span>
+    </div>
+  {% endif %}
+  {% if dataentry.dataentrydelimiter %}
+    <div class="mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Delimiter:</dt>
+      <span>{{ dataentry.dataentrydelimiter }}</span>
+    </div>
+  {% endif %}
+  {% if dataentry.dataentrystartdatetime %}
+    <div class="mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Start Datetime:</dt>
+      <ul class="list-disc ml-6">
+        {% for entry in dataentry.dataentrystartdatetime %}
+          <li>{{ entry }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if dataentry.dataentrysubmitter %}
+    <div class="mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Submitter(s):</dt>
+      <ul class="list-disc ml-6">
+        {% for submitter in dataentry.dataentrysubmitter %}
+          <li> {{ submitter }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</div>

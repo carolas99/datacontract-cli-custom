@@ -1,0 +1,28 @@
+<div class="mt-3 bg-gray-50 rounded-md shadow-sm ring-1 ring-inset ring-gray-300 p-4">
+    <h2 class="text-base font-bold text-gray-900 mb-2 tracking-wide uppercase">Configuration</h2>
+  
+    {% if config.clustering %}
+    <div class="mb-4">
+      <dt class="w-auto font-semibold text-gray-700">Clustering</dt>
+      {% if config.clustering.description %}
+      <dd class="italic text-gray-600">{{ config.clustering.description }}</dd>
+      {% endif %}
+      {% if config.clustering.fields %}
+      <dd class="italic text-gray-600">Fields: {{ config.clustering.fields | join(", ") }}</dd>
+      {% endif %}
+    </div>
+    {% endif %}
+  
+    {% if config.tableProperties %}
+    <div class="mt-6 mb-2">
+      <dt class="w-auto font-semibold text-gray-700">Table Properties</dt>
+      <dd class="mt-2 flex flex-col gap-1">
+        {% for key, value in config.tableProperties.items() %}
+        <span class="italic text-gray-600">
+          {{ key }}: {{ value }}
+        </span>
+        {% endfor %}
+      </dd>
+    </div>
+    {% endif %}
+  </div>

@@ -1,0 +1,16 @@
+<div class="mt-3">
+    <h2 class="text-sm font-semibold leading-6 text-gray-900 mb-1">Naming Conventions</h2>
+    <dl class="text-sm text-gray-600">
+      {% for key, value in namingConventions.items() %}
+      <div class="mb-1 flex flex-wrap items-center">
+        <dt class="w-auto font-medium text-gray-700">{{ key | capitalize }}:<span>&nbsp;</span></dt>
+        <dd>
+          <span class="italic text-xs text-gray-500 font-normal">
+            {{ value }}
+          </span>
+        </dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+  

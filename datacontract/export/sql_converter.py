@@ -64,8 +64,6 @@ def to_sql_ddl(
 ) -> str:
     if data_contract_spec is None:
         return ""
-    if data_contract_spec.models is None or len(data_contract_spec.models) == 0:
-        return ""
 
     table_prefix = ""
 
@@ -93,9 +91,17 @@ def to_sql_ddl(
     result += f"-- Data Contract: {data_contract_spec.id}\n"
     result += f"-- SQL Dialect: {server_type}\n"
 
-    for model_name, model in iter(data_contract_spec.models.items()):
-        result += _to_sql_table(table_prefix + model_name, model, server_type, server) + "\n\n"
+    # ← NUEVO: genera DDL de db_objects si existe
+    db_objects = data_contract_spec.db_objects if hasattr(data_contract_spec, "db_objects") else None
+    if db_objects:
+        result += _to_sql_db_objects(db_objects, table_prefix, server_type)
 
+    # ← EXISTENTE: genera DDL de models si existe
+    if data_contract_spec.models:
+        for model_name, model in iter(data_contract_spec.models.items()):
+            result += _to_sql_table(table_prefix + model_name, model, server_type, server) + "\n\n"
+    if not result.strip():
+        result += "-- No models defined in the data contract.\n"
     return result.strip()
 
 def convert_type_with_nested_comments(field, indent=4):
@@ -134,7 +140,138 @@ def convert_type_with_nested_comments(field, indent=4):
         sql_type += f' COMMENT "{escape_comment(field.description)}"'
     return sql_type
 
-    
+
+def _to_sql_db_objects(db_objects: dict, table_prefix: str, server_type: str) -> str:
+    """
+    Genera DDL para todos los objetos DB del contrato
+    """
+    result = ""
+    for obj_name, obj_def in db_objects.items():
+        object_type = obj_def.get("object_type")
+
+        if object_type == "function":
+            result += _to_sql_function(obj_name, obj_def, table_prefix) + "\n\n"
+        elif object_type == "procedure":
+            result += _to_sql_procedure(obj_name, obj_def, table_prefix) + "\n\n"
+        else:
+            raise ValueError(f"object_type '{object_type}' no soportado para '{obj_name}'")
+
+    return result
+
+def _to_sql_function(fn_name: str, fn_def: dict, table_prefix: str) -> str:
+    """
+    Router para tipos de función
+    """
+    function_type = fn_def.get("function_type")
+    full_fn_name = f"{table_prefix}{fn_name}"
+
+    if function_type == "masking":
+        return _to_masking_function(full_fn_name, fn_def)
+    elif function_type == "scalar":
+        return _to_scalar_function(full_fn_name, fn_def)
+    elif function_type == "table":
+        return _to_table_function(full_fn_name, fn_def)
+    else:
+        raise ValueError(f"function_type '{function_type}' no soportado para '{fn_name}'")
+
+
+def _to_masking_function(fn_name: str, fn_def: dict) -> str:
+    masked_value = fn_def.get("masked_value", "'***'")
+    description = fn_def.get("description", "")
+    parameters = fn_def.get("parameters", [])
+
+    if len(parameters) < 2:
+        raise ValueError(f"La función masking '{fn_name}' debe tener al menos 2 parámetros: val y rol")
+
+    # genera lista de parametros
+    params_str = ", ".join([
+        f"{p['name']} {p['type'].upper()}" for p in parameters
+    ])
+
+    # val y rol siempre son los dos primeros por convención
+    val_name = parameters[0]["name"]   # 👈 dinámico
+    rol_name = parameters[1]["name"]   # 👈 dinámico
+
+    return (
+        f"-- {description}\n"
+        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
+        f"RETURN IF(\n"
+        f"  is_account_group_member({rol_name}),\n"
+        f"  {val_name},\n"
+        f"  {masked_value}\n"
+        f");\n"
+    )
+
+
+def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
+    """
+    Genera DDL para scalar function
+    """
+    parameters = fn_def.get("parameters", [])
+    returns = fn_def.get("returns", "STRING")
+    body = fn_def.get("body", "")
+    description = fn_def.get("description", "")
+
+    # genera lista de parametros
+    params_str = ", ".join([
+        f"{p['name']} {p['type']}" for p in parameters
+    ])
+
+    return (
+        f"-- {description}\n"
+        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
+        f"RETURNS {returns}\n"
+        f"RETURN {body};\n"
+    )
+
+
+def _to_table_function(fn_name: str, fn_def: dict) -> str:
+    """
+    Genera DDL para table function
+    """
+    parameters = fn_def.get("parameters", [])
+    body = fn_def.get("body", "")
+    description = fn_def.get("description", "")
+
+    # genera lista de parametros
+    params_str = ", ".join([
+        f"{p['name']} {p['type']}" for p in parameters
+    ])
+
+    return (
+        f"-- {description}\n"
+        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
+        f"RETURNS TABLE\n"
+        f"RETURN {body};\n"
+    )
+
+
+def _to_sql_procedure(proc_name: str, proc_def: dict, table_prefix: str) -> str:
+    """
+    Genera DDL para stored procedure
+    """
+    parameters = proc_def.get("parameters", [])
+    body = proc_def.get("body", "")
+    description = proc_def.get("description", "")
+    full_proc_name = f"{table_prefix}{proc_name}"
+
+    # genera lista de parametros
+    params_str = ", ".join([
+        f"{p['name']} {p['type']}" for p in parameters
+    ])
+
+    return (
+        f"-- {description}\n"
+        f"CREATE OR REPLACE PROCEDURE {full_proc_name}({params_str})\n"
+        f"COMMENT '{description}'\n"
+        f"BEGIN\n"
+        f"  {body}\n"
+        f"END;\n"
+    )
+
 def _to_sql_table(model_name, model, server_type="snowflake", server=None):
     # SOPORTE PARA VISTAS
     model_type = (getattr(model, "type", "") or "").lower()
@@ -172,6 +309,8 @@ def _to_sql_table(model_name, model, server_type="snowflake", server=None):
             result = f"CREATE OR REPLACE TABLE {model_name} (\n"
         else:
             result = f"CREATE TABLE {model_name} (\n"
+        fields = len(model.fields)
+        current_field_index = 1
 
         field_lines = []
 
@@ -263,10 +402,21 @@ def _to_sql_table(model_name, model, server_type="snowflake", server=None):
                 getattr(field, "masking", None)
             ):
                 mask_fn = field.masking
+                masking_rol = getattr(field, "masking_rol", None)
+                masking_using_columns = getattr(field, "masking_using_columns", []) or []
+
+                # construir USING COLUMNS
+                using_columns = []
+                if masking_rol:
+                    using_columns.append(f"'{masking_rol}'")
+                using_columns.extend(masking_using_columns)
+                using_str = f" USING COLUMNS ({', '.join(using_columns)})" if using_columns else ""
+
+
                 result += (
                     f"ALTER TABLE {model_name} "
                     f"ALTER COLUMN {field_name} "
-                    f"SET MASK {mask_fn};\n"
+                    f"SET MASK {mask_fn}{using_str};\n"
                 )
     # Agregar ALTER COLUMN ... SET TAGS ('dac') si field.pii = true
         for field_name, field in model.fields.items():

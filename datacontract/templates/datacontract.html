@@ -103,6 +103,7 @@
           </section>
           {% endif %}
 
+          {% if datacontract.models %}
           <section id="diagram" class="mt-6">
             <div class="px-4 sm:px-0">
               <h1 class="text-base font-semibold leading-6 text-gray-900">Entity Relationship
@@ -149,7 +150,9 @@
               });
             </script>
           </section>
+          {% endif %}
 
+          {% if datacontract.models %}
           <section id="models">
             <div class="flex justify-between">
               <div class="px-4 sm:px-0">
@@ -273,6 +276,26 @@
             </div>
             {% endfor %}
           </section>
+          {% endif %}
+
+          {# ← NUEVO: sección db_objects #}
+          {% if datacontract.db_objects %}
+          <section id="db_objects">
+            <div class="px-4 sm:px-0">
+              <h1 class="text-base font-semibold leading-6 text-gray-900">
+                Database Objects
+              </h1>
+              <p class="text-sm text-gray-500">Functions and procedures defined in this contract</p>
+            </div>
+
+            {% for obj_name, obj_def in datacontract.db_objects.items() %}
+            <div class="mt-3">
+              {{ render_partial('partials/db_object.html', obj_name=obj_name, obj_def=obj_def) }}
+            </div>
+            {% endfor %}
+
+          </section>
+          {% endif %}
 
           {% if datacontract.definitions %}
           <section id="definitions">
@@ -299,7 +322,7 @@
           </section>
           {% endif %}
 
-          {% if datacontract.servicelevels %}
+          {% if datacontract.servicelevels and not datacontract.db_objects %}
           <section id="servicelevels">
             {{ render_partial('partials/datacontract_servicelevels.html', datacontract = datacontract ) }}
           </section>
@@ -351,7 +374,6 @@
           </div>
           <div>
             <div class="mt-3 mb-3 text-center sm:mt-5">
-
               <h3 class="text-base font-semibold leading-6 text-gray-900" id="modal-title">Data Contract YAML</h3>
             </div>
             <pre class="overflow-x-auto text-sm bg-gray-50 p-4"><code>{{datacontract_yaml}}</code></pre>
@@ -371,11 +393,8 @@
       <div class="flex justify-center space-x-6 md:order-2">
         <div>
           <a href="https://cli.datacontract.com" class="text-gray-400 hover:text-gray-500 px-2">Data Contract CLI</a>
-
           <a href="https://datacontract.com" class="text-gray-400 hover:text-gray-500 px-2">Data Contract Specification</a>
         </div>
-
-
       </div>
       <div class="mt-8 md:order-1 md:mt-0">
         <p class="text-center leading-5 text-gray-400">
@@ -384,7 +403,6 @@
         </p>
       </div>
     </div>
-
   </footer>
 
 </div>

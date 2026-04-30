@@ -109,6 +109,9 @@
       {% if field.pii %}
       <span class="inline-flex items-center rounded-md bg-yellow-50 px-1 py-1 text-xs font-medium text-yellow-600 ring-1 ring-inset ring-yellow-500/10 mr-1 mt-1">PII</span>
       {% endif %}
+      {% if field.masking %}
+      <span class="inline-flex items-center rounded-md bg-red-50 px-1 py-1 text-xs font-medium text-red-600 ring-1 ring-inset ring-red-500/10 mr-1 mt-1">sensitive</span>
+      {% endif %}
 
       {% for key, value in field.model_extra.items() %}
       {% if key not in ["lineage", "xqualityFieldValidations", "loadrule", "businessrule"] %}

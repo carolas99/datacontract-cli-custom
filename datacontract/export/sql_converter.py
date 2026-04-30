@@ -145,6 +145,9 @@ def _to_sql_db_objects(db_objects: dict, table_prefix: str, server_type: str) ->
     """
     Genera DDL para todos los objetos DB del contrato
     """
+    if server_type != "databricks":
+        raise ValueError("db_objects solo esta soportado para Databricks")
+
     result = ""
     for obj_name, obj_def in db_objects.items():
         object_type = obj_def.get("object_type")
@@ -178,6 +181,7 @@ def _to_sql_function(fn_name: str, fn_def: dict, table_prefix: str) -> str:
 def _to_masking_function(fn_name: str, fn_def: dict) -> str:
     masked_value = fn_def.get("masked_value", "'***'")
     description = fn_def.get("description", "")
+    comment = _escape_sql_string(description)
     parameters = fn_def.get("parameters", [])
 
     if len(parameters) < 2:
@@ -195,7 +199,7 @@ def _to_masking_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"COMMENT '{description}'\n"
+        f"COMMENT '{comment}'\n"
         f"RETURN IF(\n"
         f"  is_account_group_member({rol_name}),\n"
         f"  {val_name},\n"
@@ -212,6 +216,7 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
     returns = fn_def.get("returns", "STRING")
     body = fn_def.get("body", "")
     description = fn_def.get("description", "")
+    comment = _escape_sql_string(description)
 
     # genera lista de parametros
     params_str = ", ".join([
@@ -221,7 +226,7 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"COMMENT '{description}'\n"
+        f"COMMENT '{comment}'\n"
         f"RETURNS {returns}\n"
         f"RETURN {body};\n"
     )
@@ -234,6 +239,7 @@ def _to_table_function(fn_name: str, fn_def: dict) -> str:
     parameters = fn_def.get("parameters", [])
     body = fn_def.get("body", "")
     description = fn_def.get("description", "")
+    comment = _escape_sql_string(description)
 
     # genera lista de parametros
     params_str = ", ".join([
@@ -243,7 +249,7 @@ def _to_table_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"COMMENT '{description}'\n"
+        f"COMMENT '{comment}'\n"
         f"RETURNS TABLE\n"
         f"RETURN {body};\n"
     )
@@ -256,6 +262,7 @@ def _to_sql_procedure(proc_name: str, proc_def: dict, table_prefix: str) -> str:
     parameters = proc_def.get("parameters", [])
     body = proc_def.get("body", "")
     description = proc_def.get("description", "")
+    comment = _escape_sql_string(description)
     full_proc_name = f"{table_prefix}{proc_name}"
 
     # genera lista de parametros
@@ -266,11 +273,17 @@ def _to_sql_procedure(proc_name: str, proc_def: dict, table_prefix: str) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE PROCEDURE {full_proc_name}({params_str})\n"
-        f"COMMENT '{description}'\n"
+        f"COMMENT '{comment}'\n"
         f"BEGIN\n"
         f"  {body}\n"
         f"END;\n"
     )
+
+
+def _escape_sql_string(text: str | None) -> str:
+    if text is None:
+        return ""
+    return text.replace("'", "''")
 
 def _to_sql_table(model_name, model, server_type="snowflake", server=None):
     # SOPORTE PARA VISTAS
@@ -415,6 +428,12 @@ def _to_sql_table(model_name, model, server_type="snowflake", server=None):
                     f"ALTER TABLE {model_name} "
                     f"ALTER COLUMN {field_name} "
                     f"SET MASK {mask_fn}{using_str};\n"
+                )
+
+                result += (
+                    f"ALTER TABLE {model_name} "
+                    f"ALTER COLUMN {field_name} "
+                    f"SET TAGS ('sensitive');\n"
                 )
     # Agregar ALTER COLUMN ... SET TAGS ('dac') si field.pii = true
         for field_name, field in model.fields.items():

@@ -226,8 +226,8 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"COMMENT '{comment}'\n"
         f"RETURNS {returns}\n"
+        f"COMMENT '{comment}'\n"
         f"RETURN {body};\n"
     )
 
@@ -249,8 +249,8 @@ def _to_table_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"COMMENT '{comment}'\n"
         f"RETURNS TABLE\n"
+        f"COMMENT '{comment}'\n"
         f"RETURN {body};\n"
     )
 

@@ -179,7 +179,7 @@ def _to_sql_function(fn_name: str, fn_def: dict, table_prefix: str) -> str:
 
 
 def _to_masking_function(fn_name: str, fn_def: dict) -> str:
-    masked_value = fn_def.get("masked_value", "'***'")
+    masked_value = fn_def.get("body", "'***'")
     description = fn_def.get("description", "")
     comment = _escape_sql_string(description)
     parameters = fn_def.get("parameters", [])
@@ -213,7 +213,7 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
     Genera DDL para scalar function
     """
     parameters = fn_def.get("parameters", [])
-    returns = fn_def.get("returns", "STRING")
+    return_type = fn_def.get("return_type", "STRING")
     body = fn_def.get("body", "")
     description = fn_def.get("description", "")
     comment = _escape_sql_string(description)
@@ -226,7 +226,7 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
     return (
         f"-- {description}\n"
         f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"RETURNS {returns}\n"
+        f"RETURNS {return_type}\n"
         f"COMMENT '{comment}'\n"
         f"RETURN {body};\n"
     )

@@ -161,62 +161,20 @@ def _to_sql_db_objects(db_objects: dict, table_prefix: str, server_type: str) ->
 
     return result
 
+
 def _to_sql_function(fn_name: str, fn_def: dict, table_prefix: str) -> str:
     """
-    Router para tipos de función
+    Genera DDL para una function Databricks.
     """
-    function_type = fn_def.get("function_type")
+    parameters = fn_def.get("parameters", [])
+    return_type = fn_def.get("returns", fn_def.get("return_type", "STRING"))
+    body = fn_def.get("body", "")
+    description = fn_def.get("description", "")
+    comment = _escape_sql_string(description)
     full_fn_name = f"{table_prefix}{fn_name}"
 
-    if function_type == "masking":
-        return _to_masking_function(full_fn_name, fn_def)
-    elif function_type == "scalar":
-        return _to_scalar_function(full_fn_name, fn_def)
-    elif function_type == "table":
-        return _to_table_function(full_fn_name, fn_def)
-    else:
-        raise ValueError(f"function_type '{function_type}' no soportado para '{fn_name}'")
-
-
-def _to_masking_function(fn_name: str, fn_def: dict) -> str:
-    masked_value = fn_def.get("body", "'***'")
-    description = fn_def.get("description", "")
-    comment = _escape_sql_string(description)
-    parameters = fn_def.get("parameters", [])
-
-    if len(parameters) < 2:
-        raise ValueError(f"La función masking '{fn_name}' debe tener al menos 2 parámetros: val y rol")
-
-    # genera lista de parametros
-    params_str = ", ".join([
-        f"{p['name']} {p['type'].upper()}" for p in parameters
-    ])
-
-    # val y rol siempre son los dos primeros por convención
-    val_name = parameters[0]["name"]   # 👈 dinámico
-    rol_name = parameters[1]["name"]   # 👈 dinámico
-
-    return (
-        f"-- {description}\n"
-        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"COMMENT '{comment}'\n"
-        f"RETURN IF(\n"
-        f"  is_account_group_member({rol_name}),\n"
-        f"  {val_name},\n"
-        f"  {masked_value}\n"
-        f");\n"
-    )
-
-
-def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
-    """
-    Genera DDL para scalar function
-    """
-    parameters = fn_def.get("parameters", [])
-    return_type = fn_def.get("return_type", "STRING")
-    body = fn_def.get("body", "")
-    description = fn_def.get("description", "")
-    comment = _escape_sql_string(description)
+    if not body:
+        raise ValueError(f"La funcion '{fn_name}' debe tener body definido")
 
     # genera lista de parametros
     params_str = ", ".join([
@@ -225,33 +183,12 @@ def _to_scalar_function(fn_name: str, fn_def: dict) -> str:
 
     return (
         f"-- {description}\n"
-        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
+        f"CREATE OR REPLACE FUNCTION {full_fn_name}({params_str})\n"
         f"RETURNS {return_type}\n"
         f"COMMENT '{comment}'\n"
-        f"RETURN {body};\n"
-    )
-
-
-def _to_table_function(fn_name: str, fn_def: dict) -> str:
-    """
-    Genera DDL para table function
-    """
-    parameters = fn_def.get("parameters", [])
-    body = fn_def.get("body", "")
-    description = fn_def.get("description", "")
-    comment = _escape_sql_string(description)
-
-    # genera lista de parametros
-    params_str = ", ".join([
-        f"{p['name']} {p['type']}" for p in parameters
-    ])
-
-    return (
-        f"-- {description}\n"
-        f"CREATE OR REPLACE FUNCTION {fn_name}({params_str})\n"
-        f"RETURNS TABLE\n"
-        f"COMMENT '{comment}'\n"
-        f"RETURN {body};\n"
+        f"RETURN (\n"
+        f"{body.strip()}\n"
+        f");\n"
     )
 
 

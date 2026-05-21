@@ -133,7 +133,7 @@ dev = [
   "pre-commit>=3.7.1,<4.3.0",
   "pytest",
   "pytest-xdist",
-  "pymssql==2.3.4",
+  "pymssql==2.3.13",
   "ruff",
   "testcontainers[minio,postgres,kafka,mssql]==4.10.0",
   "trino==0.333.0",
